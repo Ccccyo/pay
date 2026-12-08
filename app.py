@@ -32,7 +32,7 @@ if not IS_VERCEL and not SESSION_KEY_FILE.exists():
     except FileExistsError:
         pass
 if IS_VERCEL:
-    shared_secret = os.environ.get("FLASK_SECRET_KEY") or os.environ.get("BLOB_READ_WRITE_TOKEN")
+    shared_secret = os.environ.get("FLASK_SECRET_KEY") or os.environ.get("LLM_API_KEY") or os.environ.get("BLOB_READ_WRITE_TOKEN")
     APP.secret_key = hashlib.sha256((shared_secret + ":pre-payroll-session").encode()).hexdigest() if shared_secret else secrets.token_hex(32)
 else:
     APP.secret_key = SESSION_KEY_FILE.read_text().strip()
@@ -45,7 +45,7 @@ if IS_VERCEL:
 
     @APP.before_request
     def load_shared_data():
-        if not os.environ.get("BLOB_READ_WRITE_TOKEN"):
+        if not (os.environ.get("BLOB_READ_WRITE_TOKEN") or os.environ.get("BLOB_STORE_ID")):
             return "线上项目存储尚未连接，请联系管理员。", 503
         try:
             cloud_storage.load(DATA)

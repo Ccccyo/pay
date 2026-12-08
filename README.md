@@ -62,8 +62,8 @@ AI结果仅在当前页面显示，刷新后不保留。可编辑后填入留言
 `app.py` 同时导出 `app` 供 Vercel 识别。公开仓库只包含代码与页面资源；本地 `runtime/`、演示项目文件、`.env` 和会话密钥不会上传。`demo_seed.py` 会在云端首次启动时生成完全虚构的示例项目：客户甲两条、客户乙一条，包括模拟接口差异和一份含两项疑点的合成 Excel 报告。云端项目、上传文件和审计日志保存在连接到本项目的**私有 Vercel Blob** 存储中，同一客户的不同账号可读取共享项目，客户之间仍隔离。
 
 1. 在 [Vercel 新建项目](https://vercel.com/new) 导入 `Ccccyo/pay`，根目录保留仓库根目录，让 Vercel 自动识别 Flask。
-2. 在项目 Storage 中创建私有 Blob store，并连接 Production 环境。它会注入 `BLOB_READ_WRITE_TOKEN`；没有此变量时线上写入会被拒绝，避免项目再次只存在临时目录。
-3. 使用在线 AI 助手时按 `.env.example` 配置三个 `LLM_*` 环境变量。会话签名默认从 Blob 令牌派生；也可额外设置随机生成的 `FLASK_SECRET_KEY`。不要把真实密钥写入 GitHub 仓库。
+2. 在项目 Storage 中创建私有 Blob store，并连接 Production 环境。Vercel 当前默认注入 `BLOB_STORE_ID` 并使用 OIDC；旧式连接也可使用 `BLOB_READ_WRITE_TOKEN`。没有存储凭据时线上写入会被拒绝，避免项目再次只存在临时目录。
+3. 使用在线 AI 助手时按 `.env.example` 配置三个 `LLM_*` 环境变量。会话签名默认从模型密钥或 Blob 令牌派生；也可额外设置随机生成的 `FLASK_SECRET_KEY`。不要把真实密钥写入 GitHub 仓库。
 4. 点击 Deploy；上线后检查首页、登录页、新建项目、跨账号访问及 AI 对话。
 
 Vercel 的 `/tmp` 只用作单次请求的工作目录，请求结束时将变更同步到私有 Blob。这个文件式同步方案用于演示；大量并发编辑同一项目时应换成支持事务的数据库。接入 Blob 之前创建在旧版 `/tmp` 的项目可能已随实例回收，无法保证恢复。演示账号与模拟 API Key 是公开测试凭据，不适用于真实客户数据。

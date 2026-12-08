@@ -24,45 +24,31 @@ def _fingerprints(data):
     return {name: hashlib.sha256(path.read_bytes()).digest() for name, path in _files(data).items()}
 
 
-def _list_all(client):
-    cursor = None
-    while True:
-        page = client.list_objects(prefix=PREFIX, cursor=cursor, limit=1000)
-        yield from page.blobs
-        if not page.has_more:
-            return
-        cursor = page.cursor
-
-
 def load(data: Path):
     """Refresh local request state; publish fictional seeds only for an empty store."""
-    from vercel.blob import BlobClient
+    from vercel.blob import sync as blob
 
     _LOCK.acquire()
     g.cloud_lock_held = True
     try:
-        with BlobClient() as client:
-            objects = list(_list_all(client))
-            if not objects:
-                for name, path in _files(data).items():
-                    client.put(PREFIX + name, path.read_bytes(), access="private",
-                               add_random_suffix=False, overwrite=True)
-            else:
-                for folder in data.iterdir():
-                    if folder.is_dir():
-                        shutil.rmtree(folder)
-                    else:
-                        folder.unlink()
-                for item in objects:
-                    name = item.pathname.removeprefix(PREFIX)
-                    path = data / name
-                    if not name or not path.resolve().is_relative_to(data.resolve()):
-                        raise ValueError("Invalid Blob pathname")
-                    result = client.get(item.pathname, access="private", use_cache=False)
-                    if result is None:
-                        raise RuntimeError("Blob disappeared while loading")
-                    path.parent.mkdir(parents=True, exist_ok=True)
-                    path.write_bytes(result.content)
+        objects = list(blob.query_blobs(prefix=PREFIX))
+        if not objects:
+            for name, path in _files(data).items():
+                blob.put_blob(PREFIX + name, path.read_bytes(), access="private",
+                              allow_overwrite=True)
+        else:
+            for folder in data.iterdir():
+                if folder.is_dir():
+                    shutil.rmtree(folder)
+                else:
+                    folder.unlink()
+            for item in objects:
+                name = item.pathname.removeprefix(PREFIX)
+                path = data / name
+                if not name or not path.resolve().is_relative_to(data.resolve()):
+                    raise ValueError("Invalid Blob pathname")
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(blob.get_blob(item.url + "?cache=0", access="private").body)
         g.cloud_before = _fingerprints(data)
     except Exception:
         release()
@@ -70,17 +56,16 @@ def load(data: Path):
 
 
 def save(data: Path):
-    from vercel.blob import BlobClient
+    from vercel.blob import sync as blob
 
     before = g.get("cloud_before", {})
     files = _files(data)
     changed = [(name, path) for name, path in files.items()
                if hashlib.sha256(path.read_bytes()).digest() != before.get(name)]
     if changed:
-        with BlobClient() as client:
-            for name, path in changed:
-                client.put(PREFIX + name, path.read_bytes(), access="private",
-                           add_random_suffix=False, overwrite=True)
+        for name, path in changed:
+            blob.put_blob(PREFIX + name, path.read_bytes(), access="private",
+                          allow_overwrite=True)
 
 
 def release():
