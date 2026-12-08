@@ -19,7 +19,7 @@ def settings():
 
 def complete(context, task):
     cfg = settings()
-    if not all(cfg.values()): raise ValueError('模型配置不完整，请检查本机 .env。')
+    if not all(cfg.values()): raise ValueError('模型配置不完整，请检查模型环境变量。')
     if not cfg['LLM_BASE_URL'].startswith('https://'): raise ValueError('模型接口必须使用 HTTPS。')
     prompt = {'guide': '分析项目所处阶段、当前节点、责任方、取数、提交和核查结果，给当前角色最多三条下一步建议。区分已知结果、待验证事项、需要人工确认或等待对方的动作。没有证据时说清缺口；不要声称节点已完成。',
               'explain': '解释核查结果，列出行号、原因和修改建议。',

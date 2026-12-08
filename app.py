@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 from collections import Counter
 from pathlib import Path
 
-from flask import Flask, abort, redirect, render_template, request, send_file, url_for, session, jsonify
+from flask import Flask, abort, redirect, render_template, request, send_file, url_for, session, jsonify, g
 from openpyxl import load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 
@@ -31,9 +31,45 @@ if not IS_VERCEL and not SESSION_KEY_FILE.exists():
         with os.fdopen(fd, "w") as key_file: key_file.write(secrets.token_hex(32))
     except FileExistsError:
         pass
-APP.secret_key = (os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32)) if IS_VERCEL else SESSION_KEY_FILE.read_text().strip()
+if IS_VERCEL:
+    shared_secret = os.environ.get("FLASK_SECRET_KEY") or os.environ.get("BLOB_READ_WRITE_TOKEN")
+    APP.secret_key = hashlib.sha256((shared_secret + ":pre-payroll-session").encode()).hexdigest() if shared_secret else secrets.token_hex(32)
+else:
+    APP.secret_key = SESSION_KEY_FILE.read_text().strip()
 APP.config["SESSION_COOKIE_SECURE"] = IS_VERCEL
 app = APP
+
+
+if IS_VERCEL:
+    import cloud_storage
+
+    @APP.before_request
+    def load_shared_data():
+        if not os.environ.get("BLOB_READ_WRITE_TOKEN"):
+            return "线上项目存储尚未连接，请联系管理员。", 503
+        try:
+            cloud_storage.load(DATA)
+        except Exception:
+            APP.logger.exception("Could not load shared project data")
+            return "项目数据暂时无法读取，请稍后重试。", 503
+
+    @APP.after_request
+    def save_shared_data(response):
+        if not g.get("cloud_lock_held"):
+            return response
+        try:
+            if response.status_code < 400:
+                cloud_storage.save(DATA)
+        except Exception:
+            APP.logger.exception("Could not save shared project data")
+            return APP.make_response(("项目数据未能保存，请重试。", 503))
+        finally:
+            cloud_storage.release()
+        return response
+
+    @APP.teardown_request
+    def release_shared_data(error):
+        cloud_storage.release()
 
 
 @APP.errorhandler(401)
