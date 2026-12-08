@@ -1,0 +1,31 @@
+<section class="workflow-ai" aria-labelledby="workflow-ai-title">
+  <div class="workflow-ai-heading"><div><h3 id="workflow-ai-title">项目 AI 分析</h3><p>结合项目进展与当前任务给建议，沟通稿由你核对后发送。</p></div><span>AI 辅助</span></div>
+  <p class="workflow-ai-now"><b>当前任务</b> {% if s.phase in ['calendar','interface','import'] %}{{tasks[s.phase_task][0]}}。{{tasks[s.phase_task][2]}}{% else %}{{nodes[s.step-1][0]}}。{% if s.step==4 and s.template_errors %}模板有问题，请先确认是否退回客户重交。{% elif s.step==6 and s.report %}先核对第 {{s.round}} 轮报告的 {{s.finding_rows}} 行疑点，再决定反馈内容。{% elif s.step==8 and s.finding_rows %}仍有疑点，请记录客户确认或处理依据后再交接。{% elif nodes[s.step-1][1]!=actor.role %}当前由对方处理，可在项目留言中沟通。{% else %}按当前节点完成核对，再由责任人确认。{% endif %}{% endif %}</p>
+  <div class="workflow-ai-actions">
+    <button type="button" class="button secondary" data-workflow-ai="guide">分析项目进展</button>
+    <button type="button" class="button secondary" data-workflow-ai="draft">起草给{{'客户' if actor.role=='service' else '客服'}}的消息</button>
+    {% if s.report and (actor.role=='service' or s.step>=7) %}<button type="button" class="button secondary" data-workflow-ai="explain">解释本轮疑点</button>{% endif %}
+  </div>
+  <p class="workflow-ai-status" role="status" aria-live="polite">AI 需要在本机配置模型；原有节点操作不依赖 AI。</p>
+  <div class="workflow-ai-result" hidden><textarea aria-label="可编辑的 AI 建议" rows="6" maxlength="3000"></textarea><div class="workflow-ai-result-actions"><button type="button" class="button small" data-workflow-use>填入留言，待我确认发送</button><span>AI 不会确认审批、发送消息或推进节点。</span></div></div>
+</section>
+<script>
+(()=>{
+  const root=document.querySelector('.workflow-ai'); if(!root)return;
+  const buttons=[...root.querySelectorAll('[data-workflow-ai]')], status=root.querySelector('.workflow-ai-status'), panel=root.querySelector('.workflow-ai-result'), output=panel.querySelector('textarea');
+  buttons.forEach(button=>button.addEventListener('click',async()=>{
+    buttons.forEach(b=>b.disabled=true); status.textContent='正在结合当前节点生成建议…'; panel.hidden=true;
+    try{
+      const response=await fetch({{url_for('portal_ai',tenant=tenant,batch=batch)|tojson}},{method:'POST',headers:{'Content-Type':'application/json','X-Requested-With':'payroll-ai'},body:JSON.stringify({task:button.dataset.workflowAi})});
+      const data=await response.json(); if(!response.ok)throw new Error(data.error||'暂时无法生成建议');
+      output.value=data.answer; panel.hidden=false; status.textContent='已生成 · 请核对事实和措辞后使用';
+    }catch(error){status.textContent=error.message||'暂时无法生成建议，请稍后再试';}
+    finally{buttons.forEach(b=>b.disabled=false);}
+  }));
+  root.querySelector('[data-workflow-use]').addEventListener('click',()=>{
+    const message=document.querySelector('textarea[name="body"]'); if(!message)return;
+    if(output.value.length>1000){status.textContent='留言最多 1000 字，请先精简建议。';return;}
+    message.value=output.value; message.scrollIntoView({behavior:'smooth',block:'center'}); message.focus(); status.textContent='已填入留言，尚未发送。';
+  });
+})();
+</script>

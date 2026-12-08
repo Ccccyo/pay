@@ -1,0 +1,15 @@
+<div class="ai-dock">
+  <button type="button" class="ai-dock-toggle" aria-expanded="false" aria-controls="project-ai-panel">AI 项目助手</button>
+  <div class="ai-dock-panel" id="project-ai-panel" hidden>
+    <button type="button" class="ai-dock-close" aria-label="关闭 AI 项目助手">×</button>
+    {% include "project_chat_ai.html" %}
+  </div>
+</div>
+<script>
+(()=>{const dock=document.querySelector('.ai-dock');if(!dock)return;
+const toggle=dock.querySelector('.ai-dock-toggle'),panel=dock.querySelector('.ai-dock-panel'),close=dock.querySelector('.ai-dock-close');
+function setOpen(open){panel.hidden=!open;toggle.setAttribute('aria-expanded',String(open));if(open)close.focus();else toggle.focus();}
+toggle.addEventListener('click',()=>setOpen(panel.hidden));close.addEventListener('click',()=>setOpen(false));
+dock.addEventListener('keydown',event=>{if(event.key==='Escape'&&!panel.hidden)setOpen(false)});
+})();
+</script>

@@ -1,0 +1,11 @@
+.venv/
+.venv311/
+__pycache__/
+runtime/
+demo_outputs/
+.vercel/
+.DS_Store
+
+.env
+
+.session_secret

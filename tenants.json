@@ -1,0 +1,4 @@
+{
+  "client_alpha": {"name": "客户甲（演示）", "allowed_data": ["新进离职员工"], "scope": "授权员工范围，以人工核对为准"},
+  "client_beta": {"name": "客户乙（演示）", "allowed_data": ["新进离职员工"], "scope": "授权员工范围，以人工核对为准"}
+}

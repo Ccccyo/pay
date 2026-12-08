@@ -1,0 +1,7 @@
+<section class="panel stage-review" aria-label="所选阶段的步骤和记录">
+  <div class="stage-review-head"><h2>{{dict(phases)[view_phase]}}{% if view_task is not none %} · 步骤 {{view_task+1}}{% endif %}</h2><span>{% if view_phase==s.phase|default('offline') %}当前阶段{% elif not s.closed %}<a href="{{url_for('portal_view',tenant=tenant,batch=batch)}}">返回当前任务 ↗</a>{% else %}阶段回看{% endif %}</span></div>
+  <h3>阶段操作记录</h3>
+  <div class="stage-log-list">
+  {% for event in s.events if event.phase|default('offline')==view_phase and (view_task is none or (view_phase=='offline' and event.step|default(0)==view_task+1) or (view_phase!='offline' and event.phase_task|default(0)==view_task)) %}<p><time>{{event.time or ''}}</time> · {% if event.round is defined %}第 {{event.round}} 轮 · {% endif %}{{event.actor}} · {{event.label or event.action}}{% if event.note %}：{{event.note}}{% endif %}{% if event.file %} · {{event.file}}{% endif %}</p>{% else %}<p>此步骤尚无操作记录。</p>{% endfor %}
+  </div>
+</section>

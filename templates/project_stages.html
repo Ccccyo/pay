@@ -1,0 +1,13 @@
+<section class="project-stages" aria-label="四个阶段的项目内容">
+{% for key,label in phases %}
+<details id="phase-{{key}}" class="project-stage" {% if key==s.phase|default('offline') %}open{% endif %}>
+  <summary><b>{{'%02d'|format(loop.index)}} {{label}}</b><span>展开内容</span></summary>
+  <div class="project-stage-body">
+    {% if key=='offline' %}{% for name,owner in nodes %}<p>{{loop.index}}. {{name}} · {{'客户' if owner=='client' else '客服'}}负责</p>{% endfor %}
+    {% else %}{% for title,owner,detail in all_tasks[key] %}<p><b>{{loop.index}}. {{title}}</b> · {{detail}}</p>{% endfor %}{% endif %}
+    {% if key=='interface' and s.integration_snapshot %}<p><b>本项目取数：</b>员工 {{s.integration_snapshot.sources.employee|length}} 条、考勤 {{s.integration_snapshot.sources.attendance|length}} 条、薪资 {{s.integration_snapshot.sources.payroll|length}} 条；差异 {{s.integration_snapshot.issues|length}} 项。</p>{% endif %}
+    {% if key=='offline' and s.original_name %}<p><b>本轮提交：</b>{{s.original_name}}{% if s.report and (actor.role=='service' or s.step>=7) %}；核查 {{s.finding_items}} 项疑点{% endif %}</p>{% endif %}
+  </div>
+</details>
+{% endfor %}
+</section>

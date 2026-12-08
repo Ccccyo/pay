@@ -1,0 +1,13 @@
+{% if actor.role=='service' and not s.closed and (s.phase=='calendar' and s.phase_task==0 or s.phase=='interface' and s.phase_task in [1,2] and s.integration_snapshot or s.phase=='import') %}
+{% set key=s.phase ~ ':' ~ s.phase_task %}
+{% set receipt=s.simulations.get(key) if s.simulations is defined else none %}
+<div class="mock-operation">
+  <h3>模拟业务系统操作</h3>
+  <p>先填写操作范围并运行本地模拟接口，查看返回信息，再记录实际处理结果。此操作不会写入真实薪资系统。</p>
+  <form action="{{url_for('portal_phase_simulate',tenant=tenant,batch=batch)}}" method="post">
+    <label class="project-field">操作范围或说明<input name="scope" maxlength="200" required placeholder="例如：{{s.period}} · {{s.title}} · 本次处理范围"></label>
+    <button class="button secondary">运行{{'日历草案' if s.phase=='calendar' else '当前节点模拟操作'}} ↗</button>
+  </form>
+  {% if receipt %}<div class="mock-receipt"><b>模拟接口返回 · {{receipt.time}}</b><p>{{receipt.details}}</p><small>输入：{{receipt.scope}}</small></div>{% endif %}
+</div>
+{% endif %}

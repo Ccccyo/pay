@@ -1,0 +1,31 @@
+<section class="project-ai-chat" aria-label="项目 AI 对话">
+  <header><h2>项目 AI 助手</h2><p>可问项目进展、当前任务或核查疑点。回答仅供人工核对。</p></header>
+  <div class="project-ai-messages" role="log" aria-live="polite" aria-relevant="additions">
+    <div class="project-ai-bubble assistant">你好。可以直接问我，例如“我下一步该做什么？”</div>
+  </div>
+  <div class="project-ai-suggestions">
+    <button type="button" data-ai-prompt="我现在需要做什么？请结合我的角色和当前节点回答。">下一步做什么？</button>
+    <button type="button" data-ai-prompt="请总结项目当前进展、已有结果和仍待人工确认的事项。">总结项目进展</button>
+    {% if s.report and (actor.role=='service' or s.step>=7) %}<button type="button" data-ai-prompt="请解释本轮核查发现的疑点，引用行号并区分疑点与已确认错误。">解释本轮疑点</button>{% endif %}
+  </div>
+  <form class="project-ai-form">
+    <label for="project-ai-question">输入你的问题</label>
+    <textarea id="project-ai-question" rows="2" maxlength="1000" placeholder="例如：客户修订后，我需要再核对什么？" required></textarea>
+    <div><small>请先去除姓名、证件号等个人信息。</small><button type="submit" class="button small">发送给 AI</button></div>
+  </form>
+</section>
+<script>
+(()=>{const root=document.querySelector('.project-ai-chat');if(!root)return;
+const form=root.querySelector('form'),input=root.querySelector('textarea'),log=root.querySelector('.project-ai-messages'),send=form.querySelector('button[type="submit"]'),history=[];
+function bubble(role,text){const el=document.createElement('div');el.className='project-ai-bubble '+role;el.textContent=text;log.append(el);log.scrollTop=log.scrollHeight;return el;}
+root.querySelectorAll('[data-ai-prompt]').forEach(button=>button.addEventListener('click',()=>{input.value=button.dataset.aiPrompt;form.requestSubmit();}));
+input.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();form.requestSubmit();}});
+form.addEventListener('submit',async event=>{event.preventDefault();const question=input.value.trim();if(!question||send.disabled)return;
+  const previous=history.slice(-8);bubble('user',question);input.value='';send.disabled=true;const pending=bubble('assistant','正在回答…');
+  try{const response=await fetch({{url_for('portal_ai',tenant=tenant,batch=batch)|tojson}},{method:'POST',headers:{'Content-Type':'application/json','X-Requested-With':'payroll-ai'},body:JSON.stringify({task:'chat',question,history:previous})});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||'暂时无法回答，请重试');
+    pending.textContent=data.answer;history.push({role:'user',text:question.slice(0,800)},{role:'assistant',text:data.answer.slice(0,800)});if(history.length>8)history.splice(0,history.length-8);
+  }catch(error){pending.textContent=error.message||'暂时无法回答，请检查模型配置后重试';}
+  finally{send.disabled=false;input.focus();log.scrollTop=log.scrollHeight;}
+});})();
+</script>
