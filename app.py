@@ -805,4 +805,9 @@ def portal_audit(tenant, batch):
     return send_attachment(log, f"{batch}_audit.jsonl")
 
 
+if IS_VERCEL:
+    from demo_seed import seed_demo_projects
+    seed_demo_projects(DATA, HEADERS, LABELS, report, portal_save, audit_append)
+
+
 if __name__ == "__main__": APP.run(host="127.0.0.1", port=int(os.environ.get("PORT", "8501")), debug=False)

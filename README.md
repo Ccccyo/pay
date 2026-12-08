@@ -59,7 +59,7 @@ AI结果仅在当前页面显示，刷新后不保留。可编辑后填入留言
 
 ## Vercel 演示部署
 
-`app.py` 同时导出 `app` 供 Vercel 识别。公开仓库只包含代码与页面资源；本地 `runtime/`、演示项目文件、`.env` 和会话密钥不会上传。在线工作台从空项目开始。部署时在 Vercel 项目环境变量中设置 `FLASK_SECRET_KEY`，如需在线 AI 对话，再设置 `LLM_BASE_URL`、`LLM_MODEL` 和 `LLM_API_KEY`。
+`app.py` 同时导出 `app` 供 Vercel 识别。公开仓库只包含代码与页面资源；本地 `runtime/`、演示项目文件、`.env` 和会话密钥不会上传。`demo_seed.py` 会在云端冷启动时生成完全虚构的示例项目：客户甲两条、客户乙一条，包括模拟接口差异和一份含两项疑点的合成 Excel 报告。部署时在 Vercel 项目环境变量中设置 `FLASK_SECRET_KEY`，如需在线 AI 对话，再设置 `LLM_BASE_URL`、`LLM_MODEL` 和 `LLM_API_KEY`。
 
 1. 在 [Vercel 新建项目](https://vercel.com/new) 导入 `Ccccyo/pay`，根目录保留仓库根目录，让 Vercel 自动识别 Flask。
 2. 在项目环境变量中设置随机生成的 `FLASK_SECRET_KEY`；使用在线 AI 助手时按 `.env.example` 配置三个 `LLM_*` 变量。不要把真实密钥写入 GitHub 仓库。

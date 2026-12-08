@@ -1,0 +1,8 @@
+.env
+.session_secret
+.git/
+.venv/
+.venv311/
+runtime/
+demo_outputs/
+__pycache__/
